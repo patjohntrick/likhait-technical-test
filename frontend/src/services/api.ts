@@ -83,12 +83,25 @@ export async function updateExpense(
   id: number,
   data: Partial<ExpenseFormData>,
 ): Promise<Expense> {
+  // Convert category name to category_id if category is provided
+  let expenseData: any = {
+    description: data.description,
+    amount: data.amount,
+    date: data.date,
+  };
+
+  if (data.category) {
+    const categories = await fetchCategories();
+    const category = categories.find((c) => c.name === data.category);
+    expenseData.category_id = category?.id;
+  }
+
   const response = await fetch(`${API_BASE_URL}/expenses/${id}`, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ expense: data }),
+    body: JSON.stringify({ expense: expenseData }),
   });
 
   if (!response.ok) {
@@ -108,5 +121,74 @@ export async function deleteExpense(id: number): Promise<void> {
 
   if (!response.ok) {
     throw new Error("Failed to delete expense");
+  }
+}
+
+/**
+ * Create a new category
+ */
+export async function createCategory(name: string): Promise<{
+  id: number;
+  name: string;
+}> {
+  const response = await fetch(`${API_BASE_URL}/categories`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ category: { name } }),
+  });
+
+  if (response.status === 409) {
+    const error = await response.json();
+    throw new Error(error.error);
+  }
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error || "Failed to create category");
+  }
+
+  return response.json();
+}
+
+/**
+ * Update an existing category
+ */
+export async function updateCategory(
+  id: number,
+  name: string,
+): Promise<{ id: number; name: string }> {
+  const response = await fetch(`${API_BASE_URL}/categories/${id}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ category: { name } }),
+  });
+
+  if (response.status === 409) {
+    const error = await response.json();
+    throw new Error(error.error);
+  }
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error || "Failed to update category");
+  }
+
+  return response.json();
+}
+
+/**
+ * Delete a category
+ */
+export async function deleteCategory(id: number): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/categories/${id}`, {
+    method: "DELETE",
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to delete category");
   }
 }

@@ -1,10 +1,7 @@
-/**
- * Custom hook for managing expense form state and validation
- */
-
 import { useState } from "react";
 import { ExpenseFormData } from "../types";
 import { formatDate } from "../utils/expenseUtils";
+import { appToaster } from "../vibes/ToastSystem";
 
 interface UseExpenseFormProps {
   initialData?: Partial<ExpenseFormData>;
@@ -12,11 +9,13 @@ interface UseExpenseFormProps {
 }
 
 export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
+  const today = formatDate(new Date());
+
   const [formData, setFormData] = useState<ExpenseFormData>({
     amount: initialData?.amount || "",
     description: initialData?.description || "",
     category: initialData?.category || "",
-    date: initialData?.date || formatDate(new Date()),
+    date: initialData?.date || today,
   });
 
   const [errors, setErrors] = useState<Partial<ExpenseFormData>>({});
@@ -24,7 +23,7 @@ export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
 
   const handleChange = (field: keyof ExpenseFormData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
-    // Clear error for this field when user starts typing
+
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: undefined }));
     }
@@ -32,6 +31,8 @@ export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
 
   const validateForm = (): boolean => {
     const newErrors: Partial<ExpenseFormData> = {};
+    const todayDate = new Date();
+    const selectedDate = new Date(formData.date);
 
     if (!formData.amount || Number(formData.amount) <= 0) {
       newErrors.amount = "Amount must be greater than 0";
@@ -49,6 +50,17 @@ export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
       newErrors.date = "Date is required";
     }
 
+    // 🚫 FUTURE DATE VALIDATION
+    if (formData.date) {
+      // normalize time
+      todayDate.setHours(0, 0, 0, 0);
+      selectedDate.setHours(0, 0, 0, 0);
+
+      if (selectedDate > todayDate) {
+        newErrors.date = "Future dates are not allowed";
+      }
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -56,22 +68,36 @@ export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!validateForm()) {
-      return;
-    }
+    if (!validateForm()) return;
 
     setIsSubmitting(true);
+
     try {
       await onSubmit(formData);
-      // Reset form on success
+
       setFormData({
         amount: "",
         description: "",
         category: "",
-        date: formatDate(new Date()),
+        date: today,
       });
+
       setErrors({});
+
+      appToaster.success({
+        message: "Expense saved successfully!",
+        title: "Success!",
+      });
     } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to save expense";
+
+      // ✅ Error Toast
+      appToaster.error({
+        message: errorMessage,
+        title: "Error!",
+      });
+
       console.error("Form submission error:", error);
     } finally {
       setIsSubmitting(false);
@@ -83,7 +109,7 @@ export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
       amount: initialData?.amount || "",
       description: initialData?.description || "",
       category: initialData?.category || "",
-      date: initialData?.date || formatDate(new Date()),
+      date: initialData?.date || today,
     });
     setErrors({});
   };

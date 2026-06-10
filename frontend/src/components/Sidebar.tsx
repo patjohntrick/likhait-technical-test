@@ -1,19 +1,25 @@
 import React from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { COLORS } from "../constants/colors";
 
 interface SidebarProps {
-  onNavigate?: (page: string) => void;
-  currentPage?: string;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({
-  onNavigate,
-  currentPage = "history",
   isCollapsed = false,
   onToggleCollapse,
 }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const isActive = (path: string): boolean => {
+    return (
+      location.pathname === path || (path === "/" && location.pathname === "/")
+    );
+  };
+
   const sidebarStyle: React.CSSProperties = {
     width: isCollapsed ? "80px" : "360px",
     height: "100vh",
@@ -25,6 +31,7 @@ const Sidebar: React.FC<SidebarProps> = ({
     left: 0,
     top: 0,
     transition: "width 0.1s ease",
+    zIndex: 99,
   };
 
   const headerStyle: React.CSSProperties = {
@@ -76,7 +83,6 @@ const Sidebar: React.FC<SidebarProps> = ({
     alignItems: "center",
     justifyContent: "center",
     cursor: "pointer",
-
     transition: "background 0.2s",
     marginLeft: "16px",
   };
@@ -93,7 +99,7 @@ const Sidebar: React.FC<SidebarProps> = ({
     alignItems: "center",
     justifyContent: isCollapsed ? "center" : "flex-start",
     gap: "16px",
-    background: currentPage === "history" ? COLORS.primary.p03 : "transparent",
+    background: "transparent",
     border: "none",
     cursor: "pointer",
     fontSize: "18px",
@@ -103,8 +109,17 @@ const Sidebar: React.FC<SidebarProps> = ({
     transition: "background 0.2s",
   };
 
+  const getNavItemStyle = (path: string) => ({
+    ...navItemStyle,
+    background: isActive(path) ? COLORS.primary.p03 : "transparent",
+  });
+
   const navTextStyle: React.CSSProperties = {
     display: isCollapsed ? "none" : "inline",
+  };
+
+  const handleNavigation = (path: string) => {
+    navigate(path);
   };
 
   return (
@@ -140,15 +155,15 @@ const Sidebar: React.FC<SidebarProps> = ({
 
       <nav style={navStyle}>
         <button
-          style={navItemStyle}
-          onClick={() => onNavigate?.("history")}
+          style={getNavItemStyle("/")}
+          onClick={() => handleNavigation("/")}
           onMouseEnter={(e) => {
-            if (currentPage !== "history") {
+            if (!isActive("/")) {
               e.currentTarget.style.background = COLORS.primary.p02;
             }
           }}
           onMouseLeave={(e) => {
-            if (currentPage !== "history") {
+            if (!isActive("/")) {
               e.currentTarget.style.background = "transparent";
             }
           }}
@@ -167,6 +182,34 @@ const Sidebar: React.FC<SidebarProps> = ({
             <line x1="3" y1="10" x2="21" y2="10" />
           </svg>
           <span style={navTextStyle}>History</span>
+        </button>
+
+        <button
+          style={getNavItemStyle("/categories")}
+          onClick={() => handleNavigation("/categories")}
+          onMouseEnter={(e) => {
+            if (!isActive("/categories")) {
+              e.currentTarget.style.background = COLORS.primary.p02;
+            }
+          }}
+          onMouseLeave={(e) => {
+            if (!isActive("/categories")) {
+              e.currentTarget.style.background = "transparent";
+            }
+          }}
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path d="M9 11l3 3L22 4" />
+            <path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span style={navTextStyle}>Categories</span>
         </button>
       </nav>
     </aside>
